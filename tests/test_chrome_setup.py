@@ -270,7 +270,37 @@ class ChromeSetupTests(unittest.TestCase):
         self.assertTrue(calls["popen"])
         launched = calls["popen"][0]
         self.assertIn(expected_profile_arg, launched)
+        self.assertNotIn("--headless=new", launched)
         wait_login.assert_called_once_with(9333, timeout=module.DEFAULT_LOGIN_TIMEOUT)
+
+    def test_setup_headless_adds_chrome_flags_only_when_requested(self):
+        module = load_module()
+        calls = {"copy2": [], "run": [], "popen": []}
+        fake_requests = mock.Mock()
+        responses = iter([
+            Exception("not ready"),
+            type("Resp", (), {"status_code": 200})(),
+        ])
+
+        def fake_get(*args, **kwargs):
+            response = next(responses)
+            if isinstance(response, Exception):
+                raise response
+            return response
+
+        with tempfile_profile() as paths:
+            with mock.patch.object(module, "DEFAULT_CDP_DATA_DIR", str(paths["cdp_profile"])), \
+                    mock.patch.object(module, "requests", fake_requests), \
+                    mock.patch.object(module.subprocess, "run", side_effect=lambda *args, **kwargs: fake_run(calls, *args, **kwargs)), \
+                    mock.patch.object(module.subprocess, "Popen", side_effect=lambda cmd, **kwargs: calls["popen"].append(cmd)), \
+                    mock.patch.object(module.time, "sleep", return_value=None), \
+                    mock.patch.object(module, "wait_for_login", return_value=True):
+                fake_requests.get.side_effect = fake_get
+                self.assertEqual(module.run_setup_chrome(cdp_port=9333, headless=True), 0)
+
+        launched = calls["popen"][0]
+        self.assertIn("--headless=new", launched)
+        self.assertIn("--disable-gpu", launched)
 
     def test_copy_login_state_is_explicit_and_does_not_copy_password_databases(self):
         module = load_module()
@@ -375,6 +405,7 @@ class ChromeSetupTests(unittest.TestCase):
         self.assertIn("--reset-chrome-profile", result.stdout)
         self.assertIn("--no-wait-login", result.stdout)
         self.assertIn("--login-timeout", result.stdout)
+        self.assertIn("--headless", result.stdout)
 
 
 class tempfile_profile:

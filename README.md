@@ -134,6 +134,7 @@ python3 scripts/boss_cdp_raw.py --keyword "AI Agent" --city 上海 --pages 3 --f
 | `--reset-chrome-profile` | 重建 BOSS 专用 Chrome profile，会清除此专用浏览器内的登录态 |
 | `--no-wait-login` | `--setup-chrome` 启动后不等待登录完成 |
 | `--login-timeout` | `--setup-chrome` 等待登录完成的秒数（默认 300） |
+| `--headless` | `--setup-chrome` 以无头模式启动专用 Chrome（需已有可用登录态） |
 | `--output` | 列表输出路径（默认 `~/.boss-zhipin-scraper/job-result/`） |
 | `--detail-output` | 详情输出路径（默认 `~/.boss-zhipin-scraper/job-result/`） |
 | `--cdp-port` | CDP 端口（默认 9222） |
@@ -176,6 +177,8 @@ boss-zhipin-scraper/
 - `~/.boss-zhipin-scraper/job-result`
 
 首次使用需要在这个专用 Chrome 中手动登录 BOSS直聘。`--setup-chrome` 会等待登录完成，并用搜索接口确认能拿到明文 `salaryDesc` 后再返回。登录态保存在专用 profile 内，重启机器后仍然保留；重复运行 `--setup-chrome` 不会清空它，也不会影响主 Chrome、Gmail、GitHub 等账号。
+
+如果专用 profile 已经登录，可用 `--setup-chrome --headless` 以无头模式启动同一个专用 Chrome，避免前台弹窗影响工作。首次登录或登录失效时仍需用非 headless 模式完成登录。
 
 如确实需要从主 Chrome 手动导入 BOSS 登录态，可以显式运行：
 

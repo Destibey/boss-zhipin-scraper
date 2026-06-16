@@ -1661,7 +1661,8 @@ def launch_chrome(cmd):
 
 def run_setup_chrome(cdp_port=DEFAULT_CDP_PORT, copy_login_state=False,
                      reset_profile=False, wait_login=True,
-                     login_timeout=DEFAULT_LOGIN_TIMEOUT):
+                     login_timeout=DEFAULT_LOGIN_TIMEOUT,
+                     headless=False):
     """自动配置并启动 Chrome CDP 模式"""
     if not require_runtime_dependencies("requests"):
         return 1
@@ -1704,6 +1705,11 @@ def run_setup_chrome(cdp_port=DEFAULT_CDP_PORT, copy_login_state=False,
         "--no-default-browser-check",
         "--remote-allow-origins=*",
     ]
+    if headless:
+        cmd.extend([
+            "--headless=new",
+            "--disable-gpu",
+        ])
     launch_chrome(cmd)
 
     if not wait_for_cdp(cdp_port):
@@ -1813,6 +1819,8 @@ def main():
                    help="--setup-chrome 启动后不等待 BOSS 登录完成")
     p.add_argument("--login-timeout", type=int, default=DEFAULT_LOGIN_TIMEOUT,
                    help=f"--setup-chrome 等待登录完成的秒数 (默认 {DEFAULT_LOGIN_TIMEOUT})")
+    p.add_argument("--headless", action="store_true",
+                   help="--setup-chrome 以无头模式启动专用 Chrome（需已有可用登录态）")
 
     args = p.parse_args()
 
@@ -1831,6 +1839,7 @@ def main():
             reset_profile=args.reset_chrome_profile,
             wait_login=not args.no_wait_login,
             login_timeout=args.login_timeout,
+            headless=args.headless,
         ))
 
     if not require_runtime_dependencies("requests", "websocket"):
